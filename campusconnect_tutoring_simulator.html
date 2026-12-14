@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusConnect | Tutoring Queue Simulator</title>
+<style>
+:root{--navy:#14213d;--blue:#3157d5;--blue2:#eaf0ff;--ink:#182230;--muted:#697586;--line:#e5eaf1;--bg:#f5f7fb;--green:#16845b;--amber:#b7791f;--red:#c24141}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:var(--ink)}
+header{background:linear-gradient(115deg,#14213d,#263f77);color:white;padding:25px max(22px,calc((100vw - 1180px)/2));}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:#ffffff20;display:grid;place-items:center;font-size:23px}
+h1{font-size:24px;margin:0}header p{margin:7px 0 0;color:#d9e3ff;font-size:14px}
+main{max-width:1180px;margin:24px auto;padding:0 20px 40px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.pill{background:#e8f7ef;color:#14744e;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:10px 15px;font-weight:700;cursor:pointer;font-size:13px}
+.primary{background:var(--blue);color:white}.secondary{background:white;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.45;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:310px 1fr;gap:18px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 3px 12px #17255408}
+.card h2{font-size:15px;margin:0 0 15px}.section-label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 10px}
+.control{margin:14px 0}.control-head{display:flex;justify-content:space-between;font-size:13px;font-weight:650;margin-bottom:7px}.control-head output{color:var(--blue);font-weight:800}
+input[type=range]{width:100%;accent-color:var(--blue)}.hint{font-size:11px;color:var(--muted);line-height:1.45}
+select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat{background:white;border:1px solid var(--line);border-radius:13px;padding:15px}.stat .label{font-size:11px;color:var(--muted);font-weight:700}.stat .value{font-size:25px;font-weight:800;margin:7px 0 3px;letter-spacing:-.04em}.stat small{font-size:11px;color:var(--muted)}
+.sim-grid{display:grid;grid-template-columns:1.25fr .9fr;gap:15px}
+.clock{font-size:13px;color:var(--muted);font-weight:700}.room{background:#f7f9fd;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:235px}
+.room-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;font-weight:800}
+.tutors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.tutor{background:white;border:1px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center;min-height:102px}
+.avatar{font-size:25px}.tutor strong{display:block;font-size:12px;margin:4px 0}.tutor span{font-size:10px;color:var(--muted)}
+.tutor.busy{border-color:#b8c8ff;background:#f2f5ff}.tutor.busy span{color:var(--blue)}
+.queue{display:flex;gap:7px;flex-wrap:wrap;min-height:44px;align-items:center}
+.person{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#eaf0ff;color:#3157d5;font-size:11px;font-weight:800;border:1px solid #d7e1ff}
+.empty{color:#8b95a5;font-size:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#3157d5}.dot.green{background:#16845b}.dot.gray{background:#aab3c2}
+.chart-wrap{height:180px;position:relative}.chart-wrap canvas{width:100%;height:100%}
+.scenario{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.scenario button{padding:8px 10px;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.note{margin-top:16px;padding:13px 15px;border-radius:11px;background:#eef3ff;color:#35466e;font-size:12px;line-height:1.55}
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:20px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.sim-grid{grid-template-columns:1fr}}
+@media(max-width:470px){.stats{grid-template-columns:repeat(2,1fr)}.tutors{grid-template-columns:repeat(2,1fr)}main{padding:0 12px 30px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">🎓</div><div><h1>CampusConnect</h1><p>University tutoring center · Discrete-event queue simulation</p></div></div></header>
+<main>
+<div class="toolbar"><div><span class="pill" id="status">● READY TO SIMULATE</span> <span class="clock" id="clock">Simulation time: 0.0 min</span></div><div class="actions"><button class="primary" id="startBtn">▶ Start simulation</button><button class="secondary" id="pauseBtn" disabled>Ⅱ Pause</button><button class="secondary" id="resetBtn">↻ Reset</button></div></div>
+<div class="layout">
+<aside class="card">
+<h2>Simulation settings</h2>
+<div class="control"><div class="control-head"><label for="tutors">Available tutors</label><output id="tutorsOut">3</output></div><input id="tutors" type="range" min="1" max="6" value="3"><div class="hint">Number of students who can receive help at the same time.</div></div>
+<div class="control"><div class="control-head"><label for="arrival">Average arrival interval</label><output id="arrivalOut">3.0 min</output></div><input id="arrival" type="range" min="0.5" max="10" step="0.5" value="3"><div class="hint">Lower intervals mean students arrive more frequently.</div></div>
+<div class="control"><div class="control-head"><label for="service">Average tutoring session</label><output id="serviceOut">8 min</output></div><input id="service" type="range" min="2" max="20" step="1" value="8"><div class="hint">Average time a tutor spends with each student.</div></div>
+<div class="control"><div class="control-head"><label for="duration">Simulation length</label><output id="durationOut">120 min</output></div><input id="duration" type="range" min="30" max="240" step="30" value="120"></div>
+<div class="control"><div class="control-head"><label for="speed">Animation speed</label><output id="speedOut">1×</output></div><input id="speed" type="range" min="1" max="10" value="1"><div class="hint">Controls how quickly simulated time passes on screen.</div></div>
+<div class="section-label">Quick scenarios</div><div class="scenario"><button class="secondary" id="quiet">Quiet period</button><button class="secondary" id="rush">Rush period</button><button class="secondary" id="balanced">Balanced</button></div>
+<div class="note"><strong>Model assumption:</strong> Student arrivals follow a Poisson process (exponential interarrival times). Tutoring durations are exponentially distributed. Students are served first-in, first-out (FIFO).</div>
+</aside>
+<section>
+<div class="stats">
+<div class="stat"><div class="label">STUDENTS ARRIVED</div><div class="value" id="arrived">0</div><small>Entering the system</small></div>
+<div class="stat"><div class="label">STUDENTS SERVED</div><div class="value" id="served">0</div><small>Completed sessions</small></div>
+<div class="stat"><div class="label">IN THE QUEUE</div><div class="value" id="waiting">0</div><small>Waiting for a tutor</small></div>
+<div class="stat"><div class="label">AVG. WAIT TIME</div><div class="value" id="avgWait">0.0 min</div><small>For students who started service</small></div>
+</div>
+<div class="sim-grid">
+<div class="card"><div class="room-top"><h2 style="margin:0">Tutoring center floor</h2><span id="roomCount">3 tutors</span></div><div class="room"><div class="room-top"><span>👩‍🏫 TUTOR STATIONS</span><span style="color:#697586">BUSY / AVAILABLE</span></div><div class="tutors" id="tutorGrid"></div><div class="section-label">STUDENT WAITING AREA</div><div class="queue" id="queue"></div><div class="legend"><span><i class="dot green"></i>In session</span><span><i class="dot"></i>Waiting</span><span><i class="dot gray"></i>Available tutor</span></div></div></div>
+<div class="card"><h2>System performance</h2><div class="control-head"><span>Average time in system</span><strong id="avgSystem">0.0 min</strong></div><div class="control-head"><span>Tutor utilization</span><strong id="util">0%</strong></div><div class="control-head"><span>Students remaining</span><strong id="remaining">0</strong></div><div class="control-head"><span>Throughput</span><strong id="throughput">0.0 / hr</strong></div><div class="section-label">QUEUE LENGTH OVER TIME</div><div class="chart-wrap"><canvas id="chart" width="500" height="220"></canvas></div></div>
+</div>
+<div class="card" style="margin-top:15px"><div class="room-top"><h2 style="margin:0">Recent student activity</h2><span class="clock">Latest events first</span></div><table><thead><tr><th>Time</th><th>Student</th><th>Event</th><th>Wait</th></tr></thead><tbody id="events"><tr><td colspan="4" class="empty">Start the simulation to see student activity.</td></tr></tbody></table></div>
+</section>
+</div>
+<footer>CampusConnect · Educational model for studying queuing systems · Results are generated by the simulation</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const controls=['tutors','arrival','service','duration','speed'];
+const state={time:0,nextArrival:0,arrived:0,served:0,queue:[],servers:[],students:[],events:[],samples:[],busyArea:0,waitTotal:0,systemTotal:0,running:false,finished:false,timer:null,lastStamp:0};
+function exp(mean){return -mean*Math.log(1-Math.random())}
+function cfg(){return {n:+$('tutors').value,arrival:+$('arrival').value,service:+$('service').value,duration:+$('duration').value,speed:+$('speed').value}}
+function addEvent(student,event,wait='—'){state.events.unshift({time:state.time.toFixed(1),student,event,wait});state.events=state.events.slice(0,7)}
+function start(){
+ if(state.finished) reset();
+ state.running=true;state.lastStamp=performance.now();$('status').textContent='● SIMULATION RUNNING';$('status').style.background='#e8f7ef';$('startBtn').disabled=true;$('pauseBtn').disabled=false;
+ state.timer=setInterval(tick,100);
+}
+function pause(){state.running=false;clearInterval(state.timer);$('status').textContent='Ⅱ PAUSED';$('startBtn').disabled=false;$('pauseBtn').disabled=true}
+function reset(){
+ clearInterval(state.timer);Object.assign(state,{time:0,nextArrival:0,arrived:0,served:0,queue:[],servers:[],students:[],events:[],samples:[],busyArea:0,waitTotal:0,systemTotal:0,running:false,finished:false});
+ state.servers=Array.from({length:cfg().n},(_,i)=>({id:i+1,student:null,remaining:0,busyTime:0}));
+ state.nextArrival=exp(cfg().arrival);$('status').textContent='● READY TO SIMULATE';$('startBtn').disabled=false;$('pauseBtn').disabled=true;render();
+}
+function tick(){
+ const c=cfg(),dt=.1*c.speed;
+ let step=Math.min(dt,c.duration-state.time);
+ if(step<=0){finish();return}
+ const end=state.time+step;
+ // Advance busy tutors and process completions at their event times.
+ for(let t=state.time;t<end-1e-9;t+=.1){
+  const d=Math.min(.1,end-t);
+  state.time=t+d;
+  state.servers.forEach(s=>{if(s.student){s.remaining-=d;s.busyTime+=d;if(s.remaining<=1e-8){let st=s.student;st.end=state.time;state.served++;state.systemTotal+=st.end-st.arrival;addEvent(st.id,'Session completed',(st.start-st.arrival).toFixed(1)+' min');s.student=null;s.remaining=0;}}});
+  while(state.nextArrival<=state.time+1e-9 && state.nextArrival<=c.duration){
+   state.time=Math.max(state.time,state.nextArrival);
+   const st={id:++state.arrived,arrival:state.nextArrival,start:null,end:null};state.students.push(st);state.queue.push(st);addEvent(st.id,'Arrived');
+   state.nextArrival+=exp(c.arrival);
+  }
+  dispatch();
+ }
+ state.time=end;state.busyArea=state.servers.reduce((a,s)=>a+s.busyTime,0);
+ state.samples.push({t:state.time,q:state.queue.length});if(state.samples.length>180)state.samples.shift();
+ if(state.time>=c.duration-1e-8)finish();render();
+}
+function dispatch(){
+ for(const s of state.servers){if(!s.student&&state.queue.length){const st=state.queue.shift();st.start=state.time;state.waitTotal+=st.start-st.arrival;s.student=st;s.remaining=exp(cfg().service);addEvent(st.id,'Started tutoring',(st.start-st.arrival).toFixed(1)+' min')}}
+}
+function finish(){clearInterval(state.timer);state.running=false;state.finished=true;$('status').textContent='✓ SIMULATION COMPLETE';$('startBtn').disabled=false;$('pauseBtn').disabled=true}
+function render(){
+ const c=cfg(),done=state.served,avgW=done?state.waitTotal/(state.students.filter(s=>s.start!==null).length):0,avgS=done?state.systemTotal/done:0;
+ $('clock').textContent=`Simulation time: ${state.time.toFixed(1)} / ${c.duration} min`;
+ $('arrived').textContent=state.arrived;$('served').textContent=done;$('waiting').textContent=state.queue.length;$('avgWait').textContent=avgW.toFixed(1)+' min';
+ $('avgSystem').textContent=avgS.toFixed(1)+' min';$('util').textContent=state.servers.length?(100*state.servers.reduce((a,s)=>a+s.busyTime,0)/(state.servers.length*Math.max(state.time,.001))).toFixed(0)+'%':'0%';
+ $('remaining').textContent=state.queue.length+state.servers.filter(s=>s.student).length;$('throughput').textContent=(state.time?done/(state.time/60):0).toFixed(1)+' / hr';
+ $('roomCount').textContent=c.n+' tutors';
+ $('tutorGrid').innerHTML=state.servers.map(s=>`<div class="tutor ${s.student?'busy':''}"><div class="avatar">${s.student?'🧑‍🎓':'👩‍🏫'}</div><strong>Tutor ${s.id}</strong><span>${s.student?'Helping student #'+s.student.id:'Available'}</span></div>`).join('');
+ $('queue').innerHTML=state.queue.length?state.queue.slice(0,18).map(st=>`<div class="person" title="Student ${st.id}">S${st.id}</div>`).join('')+(state.queue.length>18?`<span class="hint">+${state.queue.length-18} more</span>`:''):'<span class="empty">No students waiting right now.</span>';
+ $('events').innerHTML=state.events.length?state.events.map(e=>`<tr><td>${e.time} min</td><td>Student #${e.student}</td><td>${e.event}</td><td>${e.wait}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Start the simulation to see student activity.</td></tr>';
+ drawChart();
+}
+function drawChart(){
+ const canvas=$('chart'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+ const data=state.samples;if(!data.length){ctx.fillStyle='#8b95a5';ctx.font='12px sans-serif';ctx.fillText('Queue length will appear here',12,30);return}
+ const max=Math.max(3,...data.map(d=>d.q)),left=28,bottom=25,top=10,right=8,pw=w-left-right,ph=h-top-bottom;
+ ctx.strokeStyle='#e7ebf2';ctx.lineWidth=1;for(let i=0;i<=3;i++){let y=top+ph*i/3;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillStyle='#7b8492';ctx.font='10px sans-serif';ctx.fillText(String(Math.round(max*(1-i/3))),4,y+3)}
+ ctx.strokeStyle='#3157d5';ctx.lineWidth=2.5;ctx.beginPath();data.forEach((d,i)=>{let x=left+(data.length===1?0:i/(data.length-1))*pw,y=top+ph-(d.q/max)*ph;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.fillStyle='#7b8492';ctx.fillText('Earlier',left,h-6);ctx.fillText('Now',w-35,h-6);
+}
+controls.forEach(id=>$(id).addEventListener('input',()=>{
+ const v=$(id).value;
+ const suffix={tutors:'',arrival:' min',service:' min',duration:' min',speed:'×'}[id];
+ $(id+'Out').textContent=(id==='arrival'?Number(v).toFixed(1):v)+suffix;
+ if(id==='tutors'&&!state.running){reset()}else if(id==='tutors'&&state.running){pause();reset()}
+}));
+$('startBtn').onclick=start;$('pauseBtn').onclick=pause;$('resetBtn').onclick=reset;
+$('quiet').onclick=()=>{pause();$('tutors').value=4;$('arrival').value=5;$('service').value=7;updateLabels();reset()};
+$('rush').onclick=()=>{pause();$('tutors').value=2;$('arrival').value=1.5;$('service').value=9;updateLabels();reset()};
+$('balanced').onclick=()=>{pause();$('tutors').value=3;$('arrival').value=3;$('service').value=8;updateLabels();reset()};
+function updateLabels(){controls.forEach(id=>$(id).dispatchEvent(new Event('input')))}
+reset();
+</script>
+</body></html>
